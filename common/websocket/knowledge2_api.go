@@ -894,5 +894,12 @@ func HandleAgentTemplate(c *gin.Context) {
 			gologger.WithError(err).Errorln("read en config")
 		}
 	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"status":  1,
+			"message": "读取配置文件失败: " + err.Error(),
+		})
+		return
+	}
 	c.Data(http.StatusOK, "application/json", data)
 }

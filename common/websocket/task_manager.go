@@ -1210,7 +1210,9 @@ func (tm *TaskManager) generateTaskTitle(req *TaskCreateRequest) string {
 		agentId, ok := req.Params["agent_id"]
 		ret = texts.agentScan
 		if ok {
-			ret += agentId.(string)
+			if agentIdStr, isStr := agentId.(string); isStr {
+				ret += agentIdStr
+			}
 		}
 		if req.Content != "" {
 			ret += " " + req.Content
@@ -1387,7 +1389,14 @@ func (tm *TaskManager) DownloadFile(sessionId string, fileUrl string, username s
 	filename := strings.TrimLeft(fileUrl, "/")
 	filePath, _ := filepath.Abs(filepath.Join(tm.fileConfig.UploadDir, filename))
 
-	if !strings.HasPrefix(filePath, tm.fileConfig.UploadDir) {
+	// Resolve UploadDir to an absolute path so the prefix check cannot be bypassed
+	absUploadDir, err := filepath.Abs(tm.fileConfig.UploadDir)
+	if err != nil {
+		log.Errorf("解析上传目录失败: trace_id=%s, error=%v", traceID, err)
+		return fmt.Errorf("文件路径不合法")
+	}
+
+	if !strings.HasPrefix(filePath, absUploadDir+string(filepath.Separator)) && filePath != absUploadDir {
 		return fmt.Errorf("文件路径不合法")
 	}
 
